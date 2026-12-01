@@ -474,6 +474,14 @@ TABLES = [
                 "(the final run's thesis_dse, via tile_sweep.load(); ingested 2026-11-16): std-cell "
                 "area, tile area and active power (relative to the baseline under SRAM_NDA), clock, "
                 "synth slack. Pasted inline into main.tex (Overleaf)."),
+    Entry("clock_gating_ab", "tab:clock_gating_ab",
+          "tables/clock_gating_ab.tex", "table",
+          "static A/B of share_clk_ctr and clock_gate_ports, fw4 dw16 4KB SP 2x2 at 750 MHz "
+          "(the 2026-10-18/19 gf12 run; CLAUDE.md 'Clock gating')", "manual",
+          notes="Inline in main.tex (Overleaf), after fig:memtile_block_breakdown; numbers from the "
+                "second gf12 A/B run in CLAUDE.md, tile power relative (SRAM_NDA), port logic mW and "
+                "std-cell area absolute. Static only: the RV power steps failed (/sim/docker full); "
+                "an open TODO item and a \\todo under the table wait for the power-only re-run."),
 ]
 
 

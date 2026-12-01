@@ -890,6 +890,9 @@ garnet `mflowgen/CLAUDE.md` "Fabric data width follows the spec". Lake pieces:
     - Port gating: idle -59% / -48%, active 0% / 0%, area +0.1%.
     - Both: idle -59% / -46%, active -6% / -4%, area -4.1%.
     - RV logic area: base 10263, gated 10270 µm² (+0.07%).
+    - In the thesis since 2026-12-01: tab:clock_gating_ab (static rows only, tile power
+      relative under SRAM_NDA) and the paragraph after fig:memtile_block_breakdown. The
+      RV rows wait for the power-only re-run (an open TODO item and a \todo in main.tex).
   - **Thesis CGRAs (2026-10-21; user: thesis results come from `garnet.py --thesis
     static|rv`).** Both options reach a thesis MEM tile unchanged: `cgra/util_thesis.py`
     builds it with `build_spec` / `build_spec_rv(**spec_config.json, comply_17=False)`.
