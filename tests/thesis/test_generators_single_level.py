@@ -346,18 +346,20 @@ def test_placed_area_leaves_out_route_only_tiles():
     assert generators._placed_area(pd.DataFrame([{"synth_total_area_um2": 1.0}])).isna().all()
 
 
-def test_tile_bandwidth_is_words_per_cycle_times_width_times_clock():
-    """Panel (a): min(Ports, SRAM words per cycle) x data width x clock, tile area
-    (std-cell + SRAM) over the baseline's, one entry per distinct design point."""
+def test_tile_bandwidth_is_elements_per_cycle():
+    """Panel (a): min(Ports, SRAM words per cycle) in elements per cycle, whatever the
+    data width and clock (user 2026-12-14), tile area (std-cell + SRAM) over the
+    baseline's, one entry per distinct design point."""
     t = {d: (a, bw) for d, _, a, bw in generators._tile_bandwidth(_fake_tile_sweep())}
-    assert t["port_fw4_dw16_sc8k_sp2x2"] == (1.0, pytest.approx(4 * 2 * 0.5))   # 2+2 Ports, 16 bit
-    assert t["port_fw2_dw32_sc8k_dp2x2"] == (1.5, pytest.approx(4 * 4 * 0.5))   # dual-port fw2: 4
-    assert t["mem_fw2_dw16_sc2k_sp1x1"][1] == pytest.approx(2 * 2 * 0.5)         # 1+1 Ports
-    assert t["mem_fw1_dw16_sc4k_dp1x1"][1] == pytest.approx(2 * 2 * 0.5)         # fw1 DP: 1 + 1
+    assert t["port_fw4_dw16_sc8k_sp2x2"] == (1.0, 4.0)   # 2+2 Ports
+    assert t["port_fw2_dw32_sc8k_dp2x2"] == (1.5, 4.0)   # dual-port fw2: 4, 32 bit
+    assert t["port_fw4_dw8_sc8k_sp2x2"][1] == 4.0        # 8 bit: the same 4 elements
+    assert t["mem_fw2_dw16_sc2k_sp1x1"][1] == 2.0        # 1+1 Ports
+    assert t["mem_fw1_dw16_sc4k_dp1x1"][1] == 2.0        # fw1 DP: 1 + 1
     assert "mem_fw4_dw16_sc8k_sp2x2" not in t  # the baseline's twin is drawn once
     # the Pareto-only points too; fw2 single-port 2+2: the SRAM's 2 words per cycle
-    assert t["mem_fw2_dw16_sc8k_sp2x2"][1] == pytest.approx(2 * 2 * 0.5)
-    assert t["mem_fw2_dw16_sc8k_dp2x2"][1] == pytest.approx(4 * 2 * 0.5)
+    assert t["mem_fw2_dw16_sc8k_sp2x2"][1] == 2.0
+    assert t["mem_fw2_dw16_sc8k_dp2x2"][1] == 4.0
     with pytest.raises(MissingDataError, match="tile-sweep"):
         generators._tile_bandwidth(None)
 
@@ -464,8 +466,8 @@ def test_capacity_tiles_are_the_comparable_16_bit_tiles():
     assert t.loc[8192, "area"] == 1.0 and t.loc[8192, "design"] == "port_fw4_dw16_sc8k_sp2x2"
     assert t.loc[2048, "area"] == 0.5 and t.loc[2048, "design"] == "mem_fw2_dw16_sc2k_sp1x1"
     assert pd.isna(t.loc[1024, "design"]) and bool(t.loc[1024, "dual_port"])
-    assert t.loc[8192, "bw"] == pytest.approx(4 * 2 * 0.5)  # 2+2 Ports, 16 bit, 500 MHz
-    assert t.loc[1024, "bw"] == pytest.approx(2 * 2 * 0.5)  # fw1 dual-port: 1 + 1 words
+    assert t.loc[8192, "bw"] == 4.0  # 2+2 Ports, elements per cycle
+    assert t.loc[1024, "bw"] == 2.0  # fw1 dual-port: 1 + 1 words
     with pytest.raises(MissingDataError, match="baseline"):
         generators._capacity_tiles(_capacity_sweep().iloc[1:])
 

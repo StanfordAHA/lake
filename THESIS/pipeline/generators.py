@@ -676,14 +676,14 @@ PARETO_DATA_WIDTH = APP_DATA_WIDTH
 
 def _tile_bandwidth(memtile: pd.DataFrame | None,
                     mode: str = "static") -> list[tuple[str, str, float, float]]:
-    """(design_id, label, tile area, peak bandwidth in GB/s) per distinct design point
-    with a tile-sweep row, in design order. The tile is tab:ul_ppa_summary's
+    """(design_id, label, tile area, peak bandwidth in elements per cycle) per distinct
+    design point with a tile-sweep row, in design order. The tile is tab:ul_ppa_summary's
     (``tables._memtile_power_row``): its synthesis area with the SRAM macros, relative
-    to the first design point (the baseline), and its clock. Peak bandwidth is the
-    words per cycle the tile can move, the Ports' (inputs + outputs) or the SRAM's
-    (fetch width, twice that when dual-port), whichever is smaller, x data width x clock.
-    It is the tile's alone, no app, in bytes so every data width fits one axis
-    (single_level_pareto still draws one front per width: widths are not comparable)."""
+    to the first design point (the baseline). Peak bandwidth is the elements per cycle
+    the tile can move, the Ports' (inputs + outputs) or the SRAM's (fetch width, twice
+    that when dual-port), whichever is smaller. It is the tile's alone, no app, and
+    counts elements, not bits or bytes per second (user 2026-12-14: bits mix the data
+    widths into the bandwidth; single_level_pareto still draws one front per width)."""
     from ..apps.design_points import DESIGNS_ALL
     by_id = {d.id: d for d in DESIGNS_ALL}
     out = []
@@ -691,13 +691,9 @@ def _tile_bandwidth(memtile: pd.DataFrame | None,
         t = tables._memtile_power_row(memtile, by_id[d], mode)
         if t is None:
             continue
-        mhz = t.get("clock_mhz")
-        if pd.isna(mhz) and pd.notna(t.get("clock_period_ps")):
-            mhz = 1e6 / float(t["clock_period_ps"])
         dp = by_id[d]
         words = min(dp.in_ports + dp.out_ports, dp.fetch_width * (2 if dp.dual_port else 1))
-        out.append((d, label, float(t["syn_std"] + t["syn_sram"]),
-                    words * dp.data_width / 8 * float(mhz) / 1000))
+        out.append((d, label, float(t["syn_std"] + t["syn_sram"]), float(words)))
     if not out:
         raise MissingDataError("no tile-sweep row for any design point "
                                "(python3 -m THESIS.pipeline.tile_sweep <thesis_dse zip>)")
@@ -737,7 +733,7 @@ def single_level_pareto(ctx: GenContext, outpath: Path, mode: str = "static",
     colors = _design_colors()
     diamonds = {d.id for d in DESIGNS_PARETO_ONLY}
     panels = (
-        ("(a) Tile", "Tile area (× baseline)", "Peak bandwidth (GB/s)", True, tiles),
+        ("(a) Tile", "Tile area (× baseline)", "Peak bandwidth\n(elements/cycle)", True, tiles),
         ("(b) Applications", "Area used (× baseline)", "Power (× baseline)", False,
          [(d, label, v["area"], v["power"]) for d, label, _, v in pts]),
     )
@@ -781,7 +777,8 @@ _CAPACITY_TILE = re.compile(r"fw\d+_dw16_sc\d+_(sp|dp)_in\d+_out\d+(_vc2)?_share
 def _capacity_tiles(memtile: pd.DataFrame | None, mode: str = "static") -> pd.DataFrame:
     """One row per comparable 16-bit tile (``_CAPACITY_TILE``) of the tile sweep:
     ``capacity`` (bytes), ``dual_port``, ``area`` (synthesis area with the SRAM macros
-    over the baseline's, as ``_tile_bandwidth``), ``bw`` (peak GB/s, the same formula)
+    over the baseline's, as ``_tile_bandwidth``), ``bw`` (peak elements per cycle, the
+    same formula)
     and ``design`` (the 16-bit design point built from it, else None), by capacity."""
     from ..apps.design_points import DESIGNS_ALL, DESIGNS_SINGLE_LEVEL
     from ..apps.garnet_configs import garnet_config
@@ -798,14 +795,13 @@ def _capacity_tiles(memtile: pd.DataFrame | None, mode: str = "static") -> pd.Da
     for d in DESIGNS_ALL:
         if d.data_width == 16:
             design.setdefault(garnet_config(d, mode, "thesis"), d.id)
-    mhz = df["clock_mhz"].fillna(1e6 / df["clock_period_ps"])
     dp = df["dual_port"].astype(bool)
     words = pd.concat([df["in_ports"] + df["out_ports"], df["vec_width"] * (1 + dp)],
                       axis=1).min(axis=1)
     out = pd.DataFrame({
         "name": df["name"], "capacity": df["storage_capacity"].astype(int), "dual_port": dp,
         "area": (df["syn_std"] + df["syn_sram"]) / float(base["syn_std"] + base["syn_sram"]),
-        "bw": words * 16 / 8 * mhz / 1000, "design": df["name"].map(design)})
+        "bw": words.astype(float), "design": df["name"].map(design)})
     return out.sort_values(["capacity", "bw", "area"]).reset_index(drop=True)
 
 
@@ -888,7 +884,8 @@ def single_level_pareto_capacity(ctx: GenContext, outpath: Path, mode: str = "st
     tiles = tiles.rename(columns={"bw": "y"})
     # stacked, each full width: (b)'s labels need the room (user 2026-11-26)
     fig, axes = plt.subplots(2, 1, figsize=(FULL_W, 5.2))
-    panels = ((axes[0], tiles, True, "(a) Tile", "Tile area (× baseline)", "Peak bandwidth (GB/s)"),
+    panels = ((axes[0], tiles, True, "(a) Tile", "Tile area (× baseline)",
+               "Peak bandwidth\n(elements/cycle)"),
               (axes[1], apps, False, "(b) Applications", "Area used (× baseline)",
                "Power (× baseline)"))
     for ax, xy, higher, title, xlabel, ylabel in panels:

@@ -301,8 +301,9 @@ EXPLORATION_APPS = [
           "as diamonds",
           "real", g.single_level_pareto,
           notes="(a) tab:ul_ppa_summary's tile (tile sweep): area with the SRAM macros over "
-                "the baseline's; peak bandwidth = min(Ports, SRAM words/cycle) x data width x "
-                "clock (user 2026-11-18); each data width has its own front, since widths are "
+                "the baseline's; peak bandwidth = min(Ports, SRAM words/cycle) in elements per "
+                "cycle (user 2026-12-14: not GB/s, which mixes the data width into it); each "
+                "data width has its own front, since widths are "
                 "not comparable, and a width with one tile (8-bit) is left out (user "
                 "2026-11-23). (b) per app relative to the baseline design point, then the "
                 "geometric mean over the apps that ran on both; area = the tiles with "
@@ -321,7 +322,8 @@ EXPLORATION_APPS = [
                 "tile offers that neither axis shows). (a) every static 16-bit thesis tile "
                 "built like the design points (generators._capacity_tiles: gated, 6 dims, "
                 "default extents, vc2; 29 tiles, 1-32 KB, 14 of them design points), the "
-                "design points outlined; (b) as single_level_pareto's (b), each point labeled "
+                "design points outlined, bandwidth in elements per cycle; (b) as "
+                "single_level_pareto's (b), each point labeled "
                 "with its fetch width and Ports. Color = capacity, marker = single/dual-port."),
     # Each two-level app against its single-level counterpart on every design point
     # (user 2026-10-30), not a sweep of two-level design points.
