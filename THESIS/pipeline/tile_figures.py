@@ -1369,9 +1369,10 @@ def affine_power_vs_max_value(ctx, outpath: Path) -> None:
 
 
 def _sp_dp_fig(outpath: Path, df: pd.DataFrame, x: str, metric: str, ylabel: str,
-               xlabel: str, ticks, xfmt, scale: float, unit: str, view: str = "raw") -> None:
+               xlabel: str, ticks, xfmt, scale: float, unit: str, view: str = "raw",
+               bars: bool = True) -> None:
     """Single- vs dual-port lines of ``y`` (and power ``y2``) vs ``x``: median
-    over the other parameters with a min-max bar."""
+    over the other parameters, with a min-max bar unless ``bars`` is False."""
     fig, ax, pax = _view_axes(view, (HALF_W, 2.3))
     for dp, c, m, name in ((False, SERIES[0], "o", "Single-port SRAM"),
                            (True, SERIES[1], "s", "Dual-port SRAM")):
@@ -1380,12 +1381,14 @@ def _sp_dp_fig(outpath: Path, df: pd.DataFrame, x: str, metric: str, ylabel: str
             if col not in g.columns:
                 continue
             st = g.groupby(x)[col].agg(["median", "min", "max"]) / scale
-            if ax is not None:
+            style = dict(color=c, marker=m, linestyle=ls, linewidth=lw, markersize=ms,
+                         markeredgecolor="white", markeredgewidth=0.6, label=lab)
+            if ax is not None and bars:
                 ax.errorbar(st.index, st["median"],
                             yerr=[st["median"] - st["min"], st["max"] - st["median"]],
-                            color=c, marker=m, linestyle=ls, linewidth=lw, markersize=ms,
-                            markeredgecolor="white", markeredgewidth=0.6, capsize=2, elinewidth=0.8,
-                            label=lab)
+                            capsize=2, elinewidth=0.8, **style)
+            elif ax is not None:
+                ax.plot(st.index, st["median"], **style)
             if pax is not None:
                 _pct_line(pax, st.index, st["median"], True, color=c, marker=m, linestyle=ls,
                           linewidth=lw * 0.75, markersize=ms * 0.8,
@@ -1415,14 +1418,16 @@ def _memory_port(outpath: Path, metric: str, view: str = "raw") -> None:
 
     Port count rises with bandwidth in this sweep (it's in the tick labels), and
     capacity barely matters to this logic, so each point is the median over
-    capacities with a min-max bar.
+    capacities. No min-max bar: the spread (at most 3.5 µm², 2.4 µW) is smaller
+    than the markers, so the caption gives it instead (user 2026-12-14).
     """
     df = _metric(_exp(_load(), "MEMORY_EXP"), ["c_mp"], metric, "MemoryPort " + metric)
     scale, unit = _units(df, metric)
     ports = df.groupby("sram_bw_bits")["in_ports"].first().to_dict()
     _sp_dp_fig(outpath, df, "sram_bw_bits", metric, f"MemoryPort {metric}",
                "SRAM bandwidth, read + write (bits/cycle)", sorted(ports),
-               lambda b: f"{int(b)}\n{ports[b]} in\n{ports[b]} out", scale, unit, view)
+               lambda b: f"{int(b)}\n{ports[b]} in\n{ports[b]} out", scale, unit, view,
+               bars=False)
 
 
 @_viewable
