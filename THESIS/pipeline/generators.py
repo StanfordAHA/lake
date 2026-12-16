@@ -669,6 +669,17 @@ def _drop_lone_widths(xy: list) -> list:
 PARETO_DATA_WIDTH = APP_DATA_WIDTH
 
 
+def _bw_matched(dp) -> bool:
+    """Whether design point ``dp``'s SRAM moves exactly the elements per cycle its Ports
+    take, no fewer and no more: fetch width = inputs + outputs (single-port) or = the
+    Ports per direction (dual-port), as ``tile_figures._balanced``. Only those go on
+    the Pareto plots (user 2026-12-15): a tile whose SRAM falls short wastes Ports, one
+    whose SRAM is wider wastes SRAM."""
+    if dp.dual_port:
+        return dp.fetch_width == dp.in_ports == dp.out_ports
+    return dp.fetch_width == dp.in_ports + dp.out_ports
+
+
 def _tile_bandwidth(memtile: pd.DataFrame | None,
                     mode: str = "static") -> list[tuple[str, str, float, float]]:
     """(design_id, label, tile area, peak bandwidth in elements per cycle) per distinct
@@ -706,13 +717,17 @@ def single_level_pareto(ctx: GenContext, outpath: Path, mode: str = "static",
     (``_fronts_by_width``; user 2026-11-23: widths are not comparable), its points
     ringed, and a width with a single tile is left out (``_drop_lone_widths``). Colors
     follow the per-app bar figures (``_design_colors``). It also shows the
-    DESIGNS_PARETO_ONLY points, as diamonds (user 2026-11-19)."""
+    DESIGNS_PARETO_ONLY points, as diamonds (user 2026-11-19). Only design points whose
+    SRAM matches their Ports (``_bw_matched``) are drawn, in both panels."""
     from matplotlib.lines import Line2D
     from ..apps.design_points import DESIGNS_ALL, DESIGNS_PARETO_ONLY
     from . import tile_sweep
     from .tile_figures import FULL_W, INK2, MUTED, SERIES, _ax_style, _legend_above, _save
-    tiles = _drop_lone_widths(_tile_bandwidth(tile_sweep.load(), mode))
+    unmatched = {d.id for d in DESIGNS_ALL if not _bw_matched(d)}
+    tiles = _drop_lone_widths([t for t in _tile_bandwidth(tile_sweep.load(), mode)
+                               if t[0] not in unmatched])
     df = _load_apps_or_miss(required_col="synth_power_w", mode=mode, pareto_only=True)
+    df = df[~df["design_id"].isin(unmatched)]
     if data_width is not None:
         ids = {d.id for d in DESIGNS_ALL if d.data_width == data_width}
         df = df[df["design_id"].isin(ids)]
@@ -774,9 +789,12 @@ def _capacity_tiles(memtile: pd.DataFrame | None, mode: str = "static") -> pd.Da
     ``capacity`` (bytes), ``dual_port``, ``area`` (synthesis area with the SRAM macros
     over the baseline's, as ``_tile_bandwidth``), ``bw`` (peak elements per cycle, the
     same formula)
-    and ``design`` (the 16-bit design point built from it, else None), by capacity."""
+    and ``design`` (the 16-bit design point built from it, else None), by capacity.
+    Only tiles whose SRAM matches their Ports (``tile_figures._balanced``, user
+    2026-12-15)."""
     from ..apps.design_points import DESIGNS_ALL, DESIGNS_SINGLE_LEVEL
     from ..apps.garnet_configs import garnet_config
+    from .tile_figures import _balanced
     base = tables._memtile_power_row(memtile, DESIGNS_SINGLE_LEVEL[0], mode)
     if base is None:
         raise MissingDataError("no tile-sweep row for the baseline design point "
@@ -786,6 +804,7 @@ def _capacity_tiles(memtile: pd.DataFrame | None, mode: str = "static") -> pd.Da
     df = memtile[keep].copy()
     df["name"] = names[df.index]
     df = df.dropna(subset=["syn_std", "syn_sram"]).drop_duplicates("name")
+    df = df[_balanced(df)]
     design: dict = {}
     for d in DESIGNS_ALL:
         if d.data_width == 16:
@@ -855,7 +874,8 @@ def single_level_pareto_capacity(ctx: GenContext, outpath: Path, mode: str = "st
     with synthesis results only small; bandwidth on a linear axis, as in
     single_level_pareto (user 2026-12-15: not log, which spaced 1, 2, 4 and 8 evenly).
     (b) The 16-bit design points' apps (``_design_ppa``, as single_level_pareto's (b)),
-    each labeled with its fetch width and Ports."""
+    each labeled with its fetch width and Ports. Both panels keep only the tiles and
+    design points whose SRAM matches their Ports (user 2026-12-15)."""
     from matplotlib.lines import Line2D
     from matplotlib.ticker import FixedLocator, NullLocator
     from ..apps.design_points import DESIGNS_ALL
@@ -864,7 +884,8 @@ def single_level_pareto_capacity(ctx: GenContext, outpath: Path, mode: str = "st
     tiles = _capacity_tiles(tile_sweep.load(), mode)
     df = _load_apps_or_miss(required_col="synth_power_w", mode=mode, pareto_only=True)
     by_id = {d.id: d for d in DESIGNS_ALL}
-    df = df[df["design_id"].isin({d for d, p in by_id.items() if p.data_width == 16})]
+    df = df[df["design_id"].isin({d for d, p in by_id.items()
+                                  if p.data_width == 16 and _bw_matched(p)})]
     if df.empty:
         raise MissingDataError(f"no {mode} app results on a 16-bit design point")
     pts = _design_ppa(df)

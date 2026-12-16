@@ -79,7 +79,10 @@ def _seed_full_matrix(root: Path) -> None:
 
 
 @pytest.mark.parametrize("name", ALL_GENERATORS)
-def test_empty_tree_raises_missing_data_error(apps_root, empty_ctx, name, tmp_path):
+def test_empty_tree_raises_missing_data_error(apps_root, empty_ctx, name, tmp_path,
+                                              fake_tile_sweep):
+    # fake_tile_sweep: single_level_pareto reads the tile sweep before the apps, and a
+    # clean checkout has no THESIS/data/tile_sweep (untracked)
     with pytest.raises(MissingDataError, match="THESIS/data/apps"):
         getattr(generators, name)(empty_ctx, tmp_path / "x.pdf")
 
@@ -390,21 +393,55 @@ def test_pareto_only_points_stay_out_of_every_other_figure(apps_root, empty_ctx,
     other design points keep their bar colors."""
     from THESIS.apps.design_points import DESIGNS_SINGLE_LEVEL
     from THESIS.pipeline.tile_figures import SERIES
-    for d in ("port_fw4_dw16_sc8k_sp2x2", "mem_fw2_dw16_sc8k_sp2x2"):
+    for d in ("port_fw4_dw16_sc8k_sp2x2", "mem_fw4_dw16_sc4k_sp2x2"):
         _write_pass_cell(apps_root, d, "gaussian_agg", total_cycles=100, synth_power_w=0.01,
                          clock_period_ps=1000.0, mem_tiles_placed=2, mem_tile_area_um2=1e3,
                          pe_tiles_placed=2, pe_tile_area_um2=5e2)
     assert set(generators._load_apps_or_miss()["design_id"]) == {"port_fw4_dw16_sc8k_sp2x2"}
     assert set(generators._load_apps_or_miss(pareto_only=True)["design_id"]) == {
-        "port_fw4_dw16_sc8k_sp2x2", "mem_fw2_dw16_sc8k_sp2x2"}
+        "port_fw4_dw16_sc8k_sp2x2", "mem_fw4_dw16_sc4k_sp2x2"}
     seen, real = [], generators._design_ppa
     monkeypatch.setattr(generators, "_design_ppa",
                         lambda df: seen.append(set(df["design_id"])) or real(df))
     generators.single_level_pareto(empty_ctx, tmp_path / "p.pdf")
-    assert seen == [{"port_fw4_dw16_sc8k_sp2x2", "mem_fw2_dw16_sc8k_sp2x2"}]
+    assert seen == [{"port_fw4_dw16_sc8k_sp2x2", "mem_fw4_dw16_sc4k_sp2x2"}]
     colors = generators._design_colors()
     single = generators._app_designs({d.id for d in DESIGNS_SINGLE_LEVEL})
     assert [colors[d] for d, _ in single] == SERIES[:len(single)]
+
+
+def test_bw_matched_is_sram_equal_to_ports():
+    """Only design points whose SRAM moves exactly what their Ports take go on the
+    Pareto plots (user 2026-12-15): fw = in + out single-port, fw = Ports per direction
+    dual-port."""
+    from THESIS.apps.design_points import DESIGNS_ALL
+    by_id = {d.id: d for d in DESIGNS_ALL}
+    assert generators._bw_matched(by_id["port_fw4_dw16_sc8k_sp2x2"])      # 4 = 2 + 2
+    assert generators._bw_matched(by_id["mem_fw1_dw16_sc4k_dp1x1"])       # 1 each way
+    assert generators._bw_matched(by_id["mem_fw2_dw16_sc8k_dp2x2"])       # 2 each way
+    assert not generators._bw_matched(by_id["mem_fw2_dw16_sc8k_sp2x2"])   # 2 < 4
+    assert not generators._bw_matched(by_id["port_fw8_dw16_sc8k_sp2x2"])  # 8 > 4
+    assert generators._bw_matched(by_id["mem_fw8_dw16_sc8k_sp4x4"])       # 8 = 4 + 4
+
+
+def test_pareto_leaves_out_points_whose_sram_does_not_match_their_ports(
+        apps_root, empty_ctx, tmp_path, monkeypatch, fake_tile_sweep):
+    """single_level_pareto draws neither panel's unmatched design points: the fake sweep's
+    mem_fw2_dw16_sc8k_sp2x2 tile (a) and its app results (b)."""
+    for d in ("port_fw4_dw16_sc8k_sp2x2", "mem_fw2_dw16_sc8k_sp2x2"):
+        _write_pass_cell(apps_root, d, "gaussian_agg", total_cycles=100, synth_power_w=0.01,
+                         clock_period_ps=1000.0, mem_tiles_placed=2, mem_tile_area_um2=1e3,
+                         pe_tiles_placed=2, pe_tile_area_um2=5e2)
+    seen, real = [], generators._design_ppa
+    monkeypatch.setattr(generators, "_design_ppa",
+                        lambda df: seen.append(set(df["design_id"])) or real(df))
+    fronts, real_f = [], generators._fronts_by_width
+    monkeypatch.setattr(generators, "_fronts_by_width",
+                        lambda xy, higher: fronts.append({p[0] for p in xy}) or real_f(xy, higher))
+    generators.single_level_pareto(empty_ctx, tmp_path / "p.pdf")
+    assert seen == [{"port_fw4_dw16_sc8k_sp2x2"}]
+    assert "mem_fw2_dw16_sc8k_sp2x2" not in fronts[0]  # panel (a)
+    assert "port_fw4_dw16_sc8k_sp2x2" in fronts[0]
 
 
 def test_pareto_draws_one_front_per_data_width():
@@ -442,8 +479,8 @@ def _tile_row(name, cap, fw, n_in, n_out, dp, area, mode="static"):
 
 def _capacity_sweep():
     """The baseline tile, a 2 KB design point, a 1 KB fw1 tile without app results and
-    four tiles that are not comparable: another data width, ready/valid, a fetch buffer
-    of 4 and a 1-dimension IterationDomain."""
+    five tiles that are left out: another data width, ready/valid, a fetch buffer of 4, a
+    1-dimension IterationDomain and an SRAM narrower than its Ports (fw1 for 1 + 1)."""
     g = "_sharectr_portcg_thesis"
     return pd.DataFrame([
         _tile_row("fw4_dw16_sc8192_sp_in2_out2_vc2" + g, 8192, 4, 2, 2, False, 100.0),
@@ -454,13 +491,14 @@ def _capacity_sweep():
                   False, 110.0, mode="rv"),
         _tile_row("fw4_dw16_sc8192_sp_in2_out2_vc4" + g, 8192, 4, 2, 2, False, 104.0),
         _tile_row("fw1_dw16_sc8192_sp_in2_out2_dim1_me64" + g, 8192, 1, 2, 2, False, 90.0),
+        _tile_row("fw1_dw16_sc4096_sp_in1_out1" + g, 4096, 1, 1, 1, False, 40.0),
     ])
 
 
 def test_capacity_tiles_are_the_comparable_16_bit_tiles():
-    """_capacity_tiles keeps the static 16-bit thesis tiles built like the design points,
-    with or without app results, area over the baseline's and peak bandwidth as panel (a)
-    of single_level_pareto computes it."""
+    """_capacity_tiles keeps the static 16-bit thesis tiles built like the design points
+    whose SRAM matches their Ports, with or without app results, area over the baseline's
+    and peak bandwidth as panel (a) of single_level_pareto computes it."""
     t = generators._capacity_tiles(_capacity_sweep()).set_index("capacity")
     assert list(t.index) == [1024, 2048, 8192]
     assert t.loc[8192, "area"] == 1.0 and t.loc[8192, "design"] == "port_fw4_dw16_sc8k_sp2x2"

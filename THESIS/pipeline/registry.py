@@ -302,7 +302,10 @@ EXPLORATION_APPS = [
           "real", g.single_level_pareto,
           notes="(a) tab:ul_ppa_summary's tile (tile sweep): area with the SRAM macros over "
                 "the baseline's; peak bandwidth = min(Ports, SRAM words/cycle) in elements per "
-                "cycle (user 2026-12-14: not GB/s, which mixes the data width into it); each "
+                "cycle (user 2026-12-14: not GB/s, which mixes the data width into it); only "
+                "design points whose SRAM matches their Ports, in both panels (user "
+                "2026-12-15; generators._bw_matched drops fw2 8 KB SP 2x2 and fw8 8 KB SP "
+                "2x2); each "
                 "data width has its own front, since widths are "
                 "not comparable, and a width with one tile (8-bit) is left out (user "
                 "2026-11-23). (b) per app relative to the baseline design point, then the "
@@ -321,7 +324,8 @@ EXPLORATION_APPS = [
           notes="Alternative to single_level_pareto (user 2026-11-26: capacity is something a "
                 "tile offers that neither axis shows). (a) every static 16-bit thesis tile "
                 "built like the design points (generators._capacity_tiles: gated, 6 dims, "
-                "default extents, vc2; 29 tiles, 1-32 KB, 14 of them design points), the "
+                "default extents, vc2; SRAM matched to the Ports, user 2026-12-15; 26 "
+                "tiles, 1-32 KB, 12 of them design points), the "
                 "design points outlined, bandwidth in elements per cycle; (b) as "
                 "single_level_pareto's (b), each point labeled "
                 "with its fetch width and Ports. Color = capacity, marker = single/dual-port."),

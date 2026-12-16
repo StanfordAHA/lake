@@ -210,6 +210,11 @@ fetch width and Ports. Both figures are in main.tex with a `\todo` to keep one (
 picks later). Panel (a) of both gives peak bandwidth in elements per cycle, not GB/s (user
 2026-12-14: bytes per second mix the data width and clock into the bandwidth), on a linear
 axis in both (user 2026-12-15: the capacity figure's log axis spaced 1, 2, 4, 8 evenly).
+**Both Pareto figures draw only tiles whose SRAM moves exactly what their Ports take**
+(user 2026-12-15): fetch width = in + out (single-port) or = Ports per direction (dual-port),
+`generators._bw_matched` / `tile_figures._balanced`, in both panels. That leaves out two
+`DESIGNS_PARETO_ONLY` points (fw2 8 KB SP 2x2, SRAM short; fw8 8 KB SP 2x2, SRAM wider), so
+they appear nowhere in the thesis, and the capacity figure's fw1 4 KB SP 1x1 tile.
 Apps (`registry.APPS`, user 2026-10-25): the 4 image apps, matmul single level
 (`matmul_agg`, blocked: the no-pond `matmul_rvtry3 sched=1` does not map on 16x16) and
 two level (`matmul_pond_agg`, pond accumulation; `level="two"`, not in `single_level_*`),
