@@ -82,13 +82,13 @@ def test_find_design_row_returns_none_when_no_match():
     assert tables._find_design_row(_fake_extractor_df(), dp) is None
 
 
-# ---------- emit_ul_ppa_summary --------------------------------------------
+# ---------- _memtile_power_row (the Pareto figures' tile lookup) -------------
 
 
 def _fake_memtile(skip=()):
     """Static thesis-tile rows of the final sweep for every design point (index i:
     std-cell (1 + i) * 1000 um2, SRAM 1000 um2, 10 + i mW, 600 MHz), plus the first
-    one's RV tile first, which the table must skip."""
+    one's RV tile first, which a static lookup must skip."""
     from THESIS.apps.design_points import DESIGNS_SINGLE_LEVEL
     from THESIS.apps.garnet_configs import garnet_config
     rows = [{"config": garnet_config(DESIGNS_SINGLE_LEVEL[0], "rv", "thesis"), "syn_std": 1.0,
@@ -100,88 +100,31 @@ def _fake_memtile(skip=()):
     return pd.DataFrame(rows)
 
 
-def _ppa_row(out, dp):
-    return next(ln for ln in out.read_text().splitlines()
-                if ln.split(" (baseline)")[0].split(" &")[0] == tables._fmt(dp.label))
-
-
-def test_ul_ppa_summary_writes_valid_tabular(tmp_path):
-    out = tmp_path / "ppa.tex"
-    tables.emit_ul_ppa_summary(_fake_extractor_df(), out, _fake_memtile())
-    body = out.read_text()
-    assert r"\begin{tabular}" in body
-    assert r"\end{tabular}" in body
-    assert r"\toprule" in body and r"\bottomrule" in body
-    assert r"\si{" not in body  # main.tex does not load siunitx
-
-
-def test_ul_ppa_summary_flags_missing_rows_in_comment(tmp_path):
-    """A design point without a thesis_dse row is blank and named in a % TODO header."""
+def test_memtile_power_row_is_the_static_thesis_tile():
     from THESIS.apps.design_points import DESIGNS_SINGLE_LEVEL
-    dp = DESIGNS_SINGLE_LEVEL[1]
-    out = tmp_path / "ppa.tex"
-    tables.emit_ul_ppa_summary(_fake_extractor_df(), out, _fake_memtile(skip={dp.id}))
-    body = out.read_text()
-    assert body.startswith("%")
-    assert f"blank for {dp.id}" in body and "thesis_dse" in body
-    assert _ppa_row(out, dp).endswith(r" & -- & -- & -- & -- & -- \\")
+    base, other = DESIGNS_SINGLE_LEVEL[0], DESIGNS_SINGLE_LEVEL[1]
+    row = tables._memtile_power_row(_fake_memtile(), base)
+    assert row["syn_std"] == 1000.0  # not the RV tile listed first
+    assert tables._memtile_power_row(_fake_memtile(), other)["syn_std"] == 2000.0
+    assert tables._memtile_power_row(_fake_memtile(skip={other.id}), other) is None
+    assert tables._memtile_power_row(None, base) is None
 
 
-def test_ul_ppa_summary_from_the_final_memtile_sweep(tmp_path):
-    """Every column comes from the static thesis MemTile: std-cell area absolute,
-    tile area and power relative to the baseline (SRAM_NDA), its clock and slack."""
-    from THESIS.apps.design_points import DESIGNS_SINGLE_LEVEL
-    out = tmp_path / "ppa.tex"
-    tables.emit_ul_ppa_summary(_fake_extractor_df(), out, _fake_memtile())
-    assert _ppa_row(out, DESIGNS_SINGLE_LEVEL[0]).endswith(r" & 1.00 & 1.00 & 1.00 & 600 & 0.5 \\")
-    # index 1: (2000 + 1000) / (1000 + 1000) area, 11 / 10 mW
-    assert _ppa_row(out, DESIGNS_SINGLE_LEVEL[1]).endswith(r" & 2.00 & 1.50 & 1.10 & 600 & 0.5 \\")
-
-
-def test_ul_ppa_summary_raises_without_the_baseline(tmp_path):
+def test_memtile_power_row_from_a_loaded_thesis_sweep(tmp_path):
+    """tile_sweep.load() renames thesis configs to stock names; the lookup finds the
+    design point by the garnet name it keeps in garnet_config."""
     from THESIS.apps.design_points import DESIGNS_SINGLE_LEVEL
     from THESIS.apps.garnet_configs import garnet_config
-    base = garnet_config(DESIGNS_SINGLE_LEVEL[0], "static", "thesis")
-    # the MEM fw4 dw16 8KB point is the same tile as the baseline
-    same = {dp.id for dp in DESIGNS_SINGLE_LEVEL if garnet_config(dp, "static", "thesis") == base}
-    with pytest.raises(MissingDataError, match="baseline"):
-        tables.emit_ul_ppa_summary(_fake_extractor_df(), tmp_path / "x.tex", _fake_memtile(skip=same))
-
-
-def test_by_width_one_tile_each_baseline_width_first():
-    from THESIS.apps.design_points import DESIGNS_SINGLE_LEVEL
-    groups = tables._by_width(DESIGNS_SINGLE_LEVEL)
-    assert [g[0][0].data_width for g in groups] == [16, 8, 32]
-    assert all(dp.data_width == g[0][0].data_width for g in groups for dp, _ in g)
-    (base, same), *rest = groups[0]
-    assert base is DESIGNS_SINGLE_LEVEL[0]
-    # the MEM fw4 dw16 8KB point is the baseline's tile: it joins the baseline row
-    assert [d.id for d in same] == ["port_fw4_dw16_sc8k_sp2x2", "mem_fw4_dw16_sc8k_sp2x2"]
-    assert sum(len(g) for g in groups) == len(DESIGNS_SINGLE_LEVEL) - 1
-
-
-def test_ul_ppa_summary_one_row_per_tile_grouped_by_width(tmp_path):
-    from THESIS.apps.design_points import DESIGNS_SINGLE_LEVEL
-    out = tmp_path / "ppa.tex"
-    tables.emit_ul_ppa_summary(_fake_extractor_df(), out, _fake_memtile())
-    lines = out.read_text().splitlines()
-    data_lines = [ln for ln in lines if ln.endswith(r" \\") and not ln.strip().startswith("%")]
-    # 1 header row + one row per tile (the baseline's repeat dropped)
-    assert len(data_lines) == 1 + len(DESIGNS_SINGLE_LEVEL) - 1
-    body = out.read_text()
-    # the figures' labels, the baseline marked as in their legends; its repeat has no row
-    assert body.count("fw4 dw16 8KB SP 2x2") == 1
-    assert "fw4 dw16 8KB SP 2x2 (baseline) &" in body
-    assert "PORT " not in body and "MEM " not in body
-    # a rule under the header and between the three widths
-    assert lines.count(r"\midrule") == 3
-
-
-def test_ul_ppa_summary_raises_when_no_designs(tmp_path, monkeypatch):
-    from THESIS.apps import design_points
-    monkeypatch.setattr(design_points, "DESIGNS_SINGLE_LEVEL", [])
-    with pytest.raises(MissingDataError, match="empty"):
-        tables.emit_ul_ppa_summary(_fake_extractor_df(), tmp_path / "x.tex")
+    from THESIS.pipeline import tile_sweep
+    dp = DESIGNS_SINGLE_LEVEL[0]
+    csv = tmp_path / "sweep.csv"
+    pd.DataFrame([
+        {"config": garnet_config(dp, "static", "thesis"), "status": "PASS", "syn_cell": 1.0,
+         "syn_std": 1000.0, "syn_sram": 1000.0, "synth_active_total_power": 0.0123,
+         "clock_period_ps": 1666.67},
+    ]).to_csv(csv, index=False)
+    row = tables._memtile_power_row(tile_sweep.load(csv), dp)
+    assert row is not None and row["synth_active_total_power"] == 0.0123
 
 
 # ---------- emit_ul_perf ------------------------------------------------------
@@ -333,21 +276,3 @@ def test_emitters_create_parent_dirs(tmp_path):
     deep = tmp_path / "a" / "b" / "c" / "out.tex"
     tables.emit_lake_interfaces(deep)
     assert deep.is_file()
-
-
-def test_ul_ppa_summary_power_from_a_loaded_thesis_sweep(tmp_path):
-    """tile_sweep.load() renames thesis configs to stock names; the table looks the
-    design point up by the garnet name it keeps in garnet_config."""
-    from THESIS.apps.design_points import DESIGNS_SINGLE_LEVEL
-    from THESIS.apps.garnet_configs import garnet_config
-    from THESIS.pipeline import tile_sweep
-    dp = DESIGNS_SINGLE_LEVEL[0]
-    csv = tmp_path / "sweep.csv"
-    pd.DataFrame([
-        {"config": garnet_config(dp, "static", "thesis"), "status": "PASS", "syn_cell": 1.0,
-         "syn_std": 1000.0, "syn_sram": 1000.0, "synth_active_total_power": 0.0123,
-         "clock_period_ps": 1666.67},
-    ]).to_csv(csv, index=False)
-    out = tmp_path / "ppa.tex"
-    tables.emit_ul_ppa_summary(_fake_extractor_df(), out, tile_sweep.load(csv))
-    assert _ppa_row(out, dp).endswith(r" & 1.00 & 1.00 & 1.00 & 600 & -- \\")

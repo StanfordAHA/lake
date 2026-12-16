@@ -352,17 +352,6 @@ def storage_power_vs_capacity(ctx: GenContext, outpath: Path) -> None:
 # ---- Exploration & compiler tables (populated / skeletons) -----------------
 
 
-def ul_ppa_summary(ctx: GenContext, outpath: Path) -> None:
-    """PPA rollup per DesignPoint, all from the in-CGRA MemTile sweep (the final
-    run's thesis_dse, tile_sweep.load())."""
-    from . import tile_sweep
-    try:
-        memtile = tile_sweep.load()
-    except MissingDataError:
-        memtile = None
-    tables.emit_ul_ppa_summary(ctx.df, outpath, memtile)
-
-
 def exploration_applications(ctx: GenContext, outpath: Path) -> None:
     """The app registry (what each app computes, its memory classes) with the Memory
     Tiles each app places on the static and ready/valid app results, every app of the
@@ -683,7 +672,7 @@ def _bw_matched(dp) -> bool:
 def _tile_bandwidth(memtile: pd.DataFrame | None,
                     mode: str = "static") -> list[tuple[str, str, float, float]]:
     """(design_id, label, tile area, peak bandwidth in elements per cycle) per distinct
-    design point with a tile-sweep row, in design order. The tile is tab:ul_ppa_summary's
+    design point with a tile-sweep row, in design order. The tile is the design point's
     (``tables._memtile_power_row``): its synthesis area with the SRAM macros, relative
     to the first design point (the baseline). Peak bandwidth is the elements per cycle
     the tile can move, the Ports' (inputs + outputs) or the SRAM's (fetch width, twice

@@ -140,10 +140,9 @@ Tables use a red-boxed `\fbox{…BOGUS PLACEHOLDER…}` snippet — safe to
   Clockwork schedule those args select (`pipeline/halide_appendix.py`). Checkouts default to
   `../aha` and `../Halide-to-Hardware`; override with `AHA_DIR` / `H2H_DIR`.
   The snippet is pasted inline into the appendix of main.tex (Overleaf).
-- **Tile sweep** (`tile_sweep.load()`) → every column of `tab:ul_ppa_summary` since
-  2026-11-16: each design point's static thesis MemTile from the final run's `thesis_dse`,
-  synth level at that tile's clock (std-cell area; tile area and active power relative to
-  the baseline under SRAM_NDA; clock; synth slack). It no longer reads THESIS_BUILDS.
+- **Tile sweep** (`tile_sweep.load()`) → each design point's static thesis MemTile from the
+  final run's `thesis_dse` (`tables._memtile_power_row`), for the Pareto figures' tile
+  panels. `tab:ul_ppa_summary`, which tabulated those tiles, was dropped 2026-12-15 (user).
   (`tab:memtile_model_*` fit the tile sweep until the user dropped them from the thesis on
   2026-11-18: §7.)
 - **App results** (`data/apps`, `THESIS.apps.cgra_power_ingest`) → `tab:ul_perf`
@@ -240,9 +239,9 @@ The 5 `two_level_*` pair each two-level app with its single-level counterpart
 energy are per output word.
 
 `THESIS/apps/design_points.py` is the source of truth for the
-single-level design axis; `tab:ul_ppa_summary` renders straight from it (via
-`pipeline/tables.py`). `tab:ul_design_points` (the design-point list) was dropped
-2026-12-15: the Pareto figure's labels name every design point.
+single-level design axis. `tab:ul_design_points` (the design-point list) and
+`tab:ul_ppa_summary` (the per-design-point tile PPA) were dropped 2026-12-15: the Pareto
+figure's labels name every design point and its panel (a) gives the tile areas.
 
 ---
 
@@ -253,9 +252,6 @@ artifacts (invoked by generators in `pipeline/generators.py`). Two
 tiers:
 
 - **Fully data-driven** (populate now from existing state):
-  - `emit_ul_ppa_summary` — per-`DesignPoint` PPA rollup, all from the
-    in-CGRA MemTile sweep (thesis_dse, ingested 2026-11-16). Design points
-    without a row are called out in a `%`-comment header.
   - `emit_ul_perf` — per-app UL memories, output rate and runtime over
     the design points (app results).
   - `emit_exploration_applications` — one row per app of

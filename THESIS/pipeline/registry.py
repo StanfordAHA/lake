@@ -300,7 +300,8 @@ EXPLORATION_APPS = [
           "(b) 16-bit app power vs area; one Pareto front per data width; DESIGNS_PARETO_ONLY "
           "as diamonds",
           "real", g.single_level_pareto,
-          notes="(a) tab:ul_ppa_summary's tile (tile sweep): area with the SRAM macros over "
+          notes="(a) each design point's static thesis tile (tile sweep, "
+                "tables._memtile_power_row): area with the SRAM macros over "
                 "the baseline's; peak bandwidth = min(Ports, SRAM words/cycle) in elements per "
                 "cycle (user 2026-12-14: not GB/s, which mixes the data width into it); only "
                 "design points whose SRAM matches their Ports, in both panels (user "
@@ -464,14 +465,6 @@ TABLES = [
           notes="Static app results (THESIS/data/apps), aggressive schedules only: per app the "
                 "UL memories, output words per cycle and kernel cycles, each a range over the "
                 "design points it ran on (the final run's app power, ingested 2026-11-16)."),
-    Entry("ul_ppa_summary", "tab:ul_ppa_summary",
-          "tables/ul_ppa_summary.tex", "table",
-          "PPA summary per single-level design point, all from the in-CGRA MemTile sweep",
-          "real", g.ul_ppa_summary,
-          notes="The static thesis MemTile of each design point, synth level at its own clock "
-                "(the final run's thesis_dse, via tile_sweep.load(); ingested 2026-11-16): std-cell "
-                "area, tile area and active power (relative to the baseline under SRAM_NDA), clock, "
-                "synth slack. Pasted inline into main.tex (Overleaf)."),
     Entry("clock_gating_ab", "tab:clock_gating_ab",
           "tables/clock_gating_ab.tex", "table",
           "static A/B of share_clk_ctr and clock_gate_ports, fw4 dw16 4KB SP 2x2 at 750 MHz "

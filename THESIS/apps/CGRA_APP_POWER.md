@@ -2,8 +2,7 @@
 
 This doc covers how garnet's whole-CGRA app power (`mflowgen/cgra_app_power.py`) feeds
 these figures: `single_level_*`, `single_level_*_LI`, `two_level_*` and
-`tab:ul_perf` (`tab:ul_ppa_summary` takes its power from the MemTile sweep, not from
-here). It replaces `run_matrix.py`'s plan, which
+`tab:ul_perf`. It replaces `run_matrix.py`'s plan, which
 simulated one memory tile and used synthetic power. Written 2026-10-25. Nothing below has
 run on the build machine yet.
 

@@ -146,12 +146,11 @@ it back into the thesis without asking. Design notes: `THESIS/PIPELINE.md` §7.
 
 ### 1.7a Auto-generated LaTeX tables
 
-`THESIS/pipeline/tables.py` renders five thesis tables as
+`THESIS/pipeline/tables.py` renders four thesis tables as
 `\begin{tabular}` snippets under `THESIS/output/tables/`:
 
 | Table | Status | Source |
 | --- | --- | --- |
-| `tab:ul_ppa_summary` | data-driven (all from thesis_dse since 2026-11-16) | `DesignPoint` list × `tile_sweep.load()` (static thesis MemTile): std-cell area, tile area and power relative to the baseline (SRAM_NDA), clock, synth slack |
 | `tab:ul_perf` | data-driven (final app power since 2026-11-16) | static app results (`THESIS/data/apps`), one row per app |
 | `tab:exploration_applications` | data-driven | `THESIS/apps/registry.APPS` |
 | `tab:lake_interfaces` | skeleton (prose TODO) | `lake/spec/*.py` `__init__` signatures |
@@ -159,14 +158,18 @@ it back into the thesis without asking. Design notes: `THESIS/PIPELINE.md` §7.
 
 Each `\input{}`-able from `main_thesis.tex`. `tab:ul_design_points` (the
 design-point list) was dropped 2026-12-15 (user: the Pareto figure shows the points); the
-thesis now names the label format (fw, dw, capacity, SP/DP, Ports) in the text. Skeletons include a
+thesis now names the label format (fw, dw, capacity, SP/DP, Ports) in the text.
+`tab:ul_ppa_summary` (per design point: std-cell area, tile area, tile active power, clock,
+synth slack) was dropped 2026-12-15 too (user): the Pareto figure shows the tile areas, and
+the rest went unused; the figure's caption names the clocks (600 MHz at 16 bits, 565 at
+32). Its row lookup, `tables._memtile_power_row`, stays: the Pareto figures read it. Skeletons include a
 `% skeleton — …` comment header so it's obvious in-file that prose
 still needs authoring.
 
 ### 1.7 App-mapping harness (Ch. 5)
 
 The exploration figures (`single_level_*`, `single_level_*_LI`, `two_level_*`,
-`tab:ul_perf`, `tab:ul_ppa_summary`) are fed by `THESIS/apps/`.
+`tab:ul_perf`) are fed by `THESIS/apps/`.
 
 **Source since 2026-10-25: garnet's whole-CGRA app power.** Bundles are recorded on
 /aha (`gen_app_bundle.py`, thesis fabrics), `cgra_app_power.py` runs on the build

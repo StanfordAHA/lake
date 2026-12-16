@@ -6,7 +6,6 @@ path. Anything undetermined at generation time is left as a
 ``% TODO: <what's missing>`` LaTeX comment so it's obvious in-file.
 
 The "populate now from existing data" tables are here:
-  - emit_ul_ppa_summary  — per-DesignPoint PPA rollup
   - emit_exploration_applications — AppSpec list + Memory Tiles per app (app results)
   - emit_ul_perf — per-app memories, output rate and runtime (app results)
 
@@ -61,41 +60,15 @@ def _find_design_row(df: pd.DataFrame, dp) -> pd.Series | None:
     return hits.iloc[0]
 
 
-def _by_width(designs) -> list[list[tuple]]:
-    """``designs`` as one tile each, grouped by data width: the first design point's
-    (the baseline's) width first, then the others ascending; a group keeps the
-    design_points order. A design point whose static tile (``garnet_config``) an
-    earlier one already has is not a row of its own: it joins that one as
-    ``(dp, [dp and its repeats])`` (mem_fw4_dw16_sc8k_sp2x2 is the baseline's tile).
-    Only rows of one width compare (user 2026-11-25)."""
-    from ..apps.garnet_configs import garnet_config
-
-    tiles: dict[str, tuple] = {}
-    for dp in designs:
-        tiles.setdefault(garnet_config(dp, "static") or dp.id, (dp, []))[1].append(dp)
-    rows = list(tiles.values())
-    widths = sorted({dp.data_width for dp, _ in rows},
-                    key=lambda w: (w != rows[0][0].data_width, w))
-    return [[r for r in rows if r[0].data_width == w] for w in widths]
-
-
-def _grouped(groups, render) -> list[str]:
-    """The table body lines: ``render(dp, same)`` per row, a \\midrule between groups."""
-    lines = []
-    for i, group in enumerate(groups):
-        if i:
-            lines.append(r"\midrule")
-        lines.extend(render(dp, same) for dp, same in group)
-    return lines
-
-
-# ---- tab:ul_ppa_summary ----------------------------------------------------
+# ---- design point tiles -----------------------------------------------------
 
 
 def _memtile_power_row(memtile: pd.DataFrame | None, dp, mode: str = "static") -> pd.Series | None:
     """A design point's in-CGRA MemTile row of the tile sweep (``tile_sweep.load()``):
     the thesis tile of its geometry in mode (``garnet_configs.garnet_config``), with
-    its synth-level active power (garnet ``--memtile-power``, memtile_power.csv)."""
+    its synth-level active power (garnet ``--memtile-power``, memtile_power.csv). The
+    Pareto figures' tile panels read it (``generators._tile_bandwidth``,
+    ``_capacity_tiles``); tab:ul_ppa_summary, which also did, was dropped 2026-12-15."""
     from ..apps.garnet_configs import garnet_config
 
     if memtile is None or "config" not in memtile or "synth_active_total_power" not in memtile:
@@ -104,75 +77,6 @@ def _memtile_power_row(memtile: pd.DataFrame | None, dp, mode: str = "static") -
     hits = memtile[names == garnet_config(dp, mode, "thesis")]
     hits = hits.dropna(subset=["synth_active_total_power"])
     return None if hits.empty else hits.iloc[0]
-
-
-def emit_ul_ppa_summary(df: pd.DataFrame, outpath: Path, memtile: pd.DataFrame | None = None) -> None:
-    """PPA per design point, all from the final run's in-CGRA MemTile sweep (memtile,
-    ``tile_sweep.load()`` of thesis_dse): each design point's static thesis tile, synth
-    level, at its own clock. Std-cell area and timing are absolute; under SRAM_NDA the
-    values that include the SRAM macros (tile area, active power) are relative to the
-    first design point (the baseline), as Fig. single_level_pareto (a) normalizes. One
-    row per tile, grouped by data width (``_by_width``). ``df`` (the standalone builds,
-    which predate the final run and lack one design point) is no longer read."""
-    from ..apps.design_points import DESIGNS_SINGLE_LEVEL
-    from .tile_figures import SRAM_NDA
-
-    if not DESIGNS_SINGLE_LEVEL:
-        raise MissingDataError("DESIGNS_SINGLE_LEVEL is empty — populate it first")
-
-    base = _memtile_power_row(memtile, DESIGNS_SINGLE_LEVEL[0])
-    rel = SRAM_NDA
-    if rel and base is None:
-        raise MissingDataError(f"no thesis_dse row for the baseline {DESIGNS_SINGLE_LEVEL[0].id}")
-
-    def cell(v, f):
-        return "--" if v is None or pd.isna(v) else f(v)
-
-    header = [
-        "Design",
-        r"\makecell{Std-cell area\\(10$^3$\,\textmu m$^2$)}",
-        r"\makecell{Tile area\\(\texttimes{} baseline)}" if rel else
-        r"\makecell{Tile area\\(10$^3$\,\textmu m$^2$)}",
-        r"\makecell{Active power\\(\texttimes{} baseline)}" if rel else
-        r"\makecell{Active power\\(mW)}",
-        r"\makecell{Clock\\(MHz)}",
-        r"\makecell{Synth.\ slack\\(ps)}",
-    ]
-    lines = [r"\begin{tabular}{lrrrrr}", r"\toprule", " & ".join(header) + r" \\", r"\midrule"]
-    missing = []
-
-    def name(dp) -> str:
-        # the figures' label; the baseline is marked as in their legends
-        return _fmt(dp.label + (" (baseline)" if dp is DESIGNS_SINGLE_LEVEL[0] else ""))
-
-    def render(dp, _same) -> str:
-        t = _memtile_power_row(memtile, dp)
-        if t is None:
-            missing.append(dp.id)
-            return " & ".join([name(dp)] + ["--"] * 5) + r" \\"
-        area = t.get("syn_std", float("nan")) + t.get("syn_sram", float("nan"))
-        power = float(t["synth_active_total_power"])
-        mhz = t.get("clock_mhz")
-        if pd.isna(mhz) and pd.notna(t.get("clock_period_ps")):
-            mhz = 1e6 / float(t["clock_period_ps"])
-        b_area = base.get("syn_std", float("nan")) + base.get("syn_sram", float("nan")) if rel else 1
-        return " & ".join([
-            name(dp),
-            cell(t.get("syn_std"), lambda v: f"{v / 1000:.2f}"),
-            cell(area, (lambda v: f"{v / b_area:.2f}") if rel else (lambda v: f"{v / 1000:.2f}")),
-            f"{power / float(base['synth_active_total_power']):.2f}" if rel else f"{power * 1000:.3g}",
-            cell(mhz, lambda v: f"{v:.0f}"),
-            cell(t.get("tile_synth_wns_ps", t.get("syn_wns_ps")), lambda v: f"{v:.1f}"),
-        ]) + r" \\"
-
-    lines += _grouped(_by_width(DESIGNS_SINGLE_LEVEL), render)
-    lines.extend([r"\bottomrule", r"\end{tabular}"])
-    body = "\n".join(lines) + "\n"
-    if missing:
-        body = (f"% TODO: blank for {', '.join(missing)} -- no thesis_dse row "
-                "(python3 -m THESIS.pipeline.tile_sweep <thesis_dse zip>)\n" + body)
-    outpath.parent.mkdir(parents=True, exist_ok=True)
-    outpath.write_text(body)
 
 
 # ---- tab:ul_perf ------------------------------------------------------------
