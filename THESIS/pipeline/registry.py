@@ -382,8 +382,11 @@ EVALUATION_SETUP = [
                 "correlation.csv; static 600 MHz, RV 700 MHz)."),
     Entry("evaluation_cgra_layout", "fig:evaluation_cgra_layout",
           "figures/evaluation_cgra_layout.pdf", "figure",
-          "hand-drawn 8x16 CGRA, every fourth column MEM (3:1 PE:MEM), global buffer on top",
-          "manual"),
+          "16x16 CGRA (the array the apps ran on), every fourth column MEM (3:1 PE:MEM), "
+          "global buffer on top", "manual",
+          notes="Drawn by thesis_figures/generator/diagrams_cgra.py (draw.io; outside the repo). "
+                "Redrawn 8x16 -> 16x16 on 2026-12-15; the caption says the camera pipeline needs "
+                "28x16 and matmul without a pond does not map on 16x16."),
 ]
 
 # ---------------------------------------------------------------------------
