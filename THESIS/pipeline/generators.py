@@ -858,8 +858,9 @@ def single_level_pareto_capacity(ctx: GenContext, outpath: Path, mode: str = "st
     capacity, marker = single- or dual-port. (a) Every comparable 16-bit tile of the
     sweep (``_capacity_tiles``): the design points large with a dark edge, the tiles
     with synthesis results only small; bandwidth on a linear axis, as in
-    single_level_pareto (user 2026-12-15: not log, which spaced 1, 2, 4 and 8 evenly). (b) The 16-bit design points' apps (``_design_ppa``, as
-    single_level_pareto's (b)), each labeled with its fetch width and Ports."""
+    single_level_pareto (user 2026-12-15: not log, which spaced 1, 2, 4 and 8 evenly).
+    (b) The 16-bit design points' apps (``_design_ppa``, as single_level_pareto's (b)),
+    each labeled with its fetch width and Ports."""
     from matplotlib.lines import Line2D
     from matplotlib.ticker import FixedLocator, NullLocator
     from ..apps.design_points import DESIGNS_ALL
