@@ -373,13 +373,6 @@ EXPLORATION_APPS = [
 # Ch. 5 evaluation setup: the prototype CGRA the exploration assumes.
 # ---------------------------------------------------------------------------
 EVALUATION_SETUP = [
-    Entry("pe_tile_pitch", "fig:pe_tile_height",
-          "figures/pe_tile_height.pdf", "figure",
-          "PE tile physical-design area -> unit tile pitch; MEM tile as 1-4 unit heights "
-          "(width <= 1.5 unit tiles)", "real", tf.pe_tile_pitch,
-          notes="Reads THESIS/data/pe_tile/thesis_tiles.csv (PnR areas copied by hand, 2026-11-16, "
-                "from the final run: PE tiles from thesis_tiles_pe, Memory Tiles from thesis_dse "
-                "correlation.csv; static 600 MHz, RV 700 MHz)."),
     Entry("evaluation_cgra_layout", "fig:evaluation_cgra_layout",
           "figures/evaluation_cgra_layout.pdf", "figure",
           "16x16 CGRA (the array the apps ran on), every fourth column MEM (3:1 PE:MEM), "

@@ -150,13 +150,11 @@ Tables use a red-boxed `\fbox{…BOGUS PLACEHOLDER…}` snippet — safe to
   (`tables.emit_ul_perf`): one row per app of the static run, aggressive schedules
   only. Each row gives the UL memories (`tile_count`), output words per cycle and kernel
   cycles, as a range over the design points the app ran on. Pond apps are included.
-- **PE tile pitch** → `fig:pe_tile_height` (`tile_figures.pe_tile_pitch`): each
-  fabric's PE and Memory Tile PnR area from `data/pe_tile/thesis_tiles.csv`
-  (copied by hand 2026-11-16 from the final run: PE tiles from `thesis_tiles_pe`, Memory
-  Tiles from `thesis_dse` `correlation.csv` `tile_pnr_total_area`; static 600 MHz, RV
-  700 MHz). A Memory Tile spans the
-  fewest unit heights k with width area/k <= `MEM_MAX_WIDTH` (1.5) PE tiles. The standalone area/power generators remain in
-  `generators.py` but are no longer registered for the component figures.
+
+The standalone area/power generators remain in `generators.py` but are no longer
+registered for the component figures. `fig:pe_tile_height` (the PE tile pitch and Memory
+Tile height figure) and its generator `tile_figures.pe_tile_pitch` were cut on 2026-12-15:
+nothing downstream used the height, and the evaluation array keeps a fixed 3:1 PE:MEM ratio.
 
 Everything else in `main_thesis.tex` is either BOGUS (data pending) or
 manual (block diagram / curated table). Full breakdown: run
