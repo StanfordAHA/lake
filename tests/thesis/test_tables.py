@@ -224,29 +224,6 @@ def test_ul_perf_raises_without_results(tmp_path):
         tables.emit_ul_perf(pd.DataFrame(), tmp_path / "x.tex")
 
 
-# ---------- emit_ul_design_points ------------------------------------------
-
-
-def test_ul_design_points_writes_one_row_per_tile_by_width(tmp_path):
-    from THESIS.apps.design_points import DESIGNS_SINGLE_LEVEL
-    tables.emit_ul_design_points(_fake_extractor_df(), tmp_path / "dp.tex")
-    body = (tmp_path / "dp.tex").read_text()
-    for dp in DESIGNS_SINGLE_LEVEL:
-        # id may contain underscores that get LaTeX-escaped; the baseline's repeat has no row
-        assert (dp.id.replace("_", r"\_") in body) == (dp.id != "mem_fw4_dw16_sc8k_sp2x2"), dp.id
-    rows = [ln.split(" & ") for ln in body.splitlines() if ln.endswith(r" \\")][1:]
-    assert rows[0][:2] == [r"port\_fw4\_dw16\_sc8k\_sp2x2", r"PORT\_EXP, MEMORY\_EXP"]
-    assert [r[4] for r in rows] == ["16"] * 4 + ["8"] + ["32"] * 2
-    assert body.splitlines().count(r"\midrule") == 3
-
-
-def test_ul_design_points_marks_roundtrip_validated(tmp_path):
-    tables.emit_ul_design_points(_fake_extractor_df(), tmp_path / "dp.tex")
-    body = (tmp_path / "dp.tex").read_text()
-    # At least one design in DESIGNS_SINGLE_LEVEL is roundtrip_validated=True.
-    assert r"\checkmark" in body
-
-
 # ---------- emit_exploration_applications ----------------------------------
 
 

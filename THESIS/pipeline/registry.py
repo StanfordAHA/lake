@@ -461,10 +461,6 @@ TABLES = [
           "app suite: what each computes, Memory Tiles per mode, memory classes "
           "(THESIS/apps/registry.py + the app results)",
           "real", g.exploration_applications),
-    Entry("ul_design_points", "tab:ul_design_points",
-          "tables/ul_design_points.tex", "table",
-          "single-level memory design points (rendered from THESIS/apps/design_points.py)",
-          "real", g.ul_design_points),
     Entry("ul_perf", "tab:ul_perf",
           "tables/ul_perf.tex", "table",
           "per-app perf + memory usage on single-level designs", "real", g.ul_perf,

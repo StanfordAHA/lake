@@ -242,8 +242,9 @@ The 5 `two_level_*` pair each two-level app with its single-level counterpart
 energy are per output word.
 
 `THESIS/apps/design_points.py` is the source of truth for the
-single-level design axis; `tab:ul_ppa_summary` and `tab:ul_design_points`
-render straight from it (via `pipeline/tables.py`).
+single-level design axis; `tab:ul_ppa_summary` renders straight from it (via
+`pipeline/tables.py`). `tab:ul_design_points` (the design-point list) was dropped
+2026-12-15: the Pareto figure's labels name every design point.
 
 ---
 
@@ -259,8 +260,6 @@ tiers:
     without a row are called out in a `%`-comment header.
   - `emit_ul_perf` — per-app UL memories, output rate and runtime over
     the design points (app results).
-  - `emit_ul_design_points` — DesignPoint axis enumeration with a
-    `roundtrip_validated` column.
   - `emit_exploration_applications` — one row per app of
     `THESIS/apps/registry.APPS` that records results: what it computes
     (`AppSpec.computes`), the Memory Tiles it places on the static and

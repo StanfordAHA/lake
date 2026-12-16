@@ -146,19 +146,20 @@ it back into the thesis without asking. Design notes: `THESIS/PIPELINE.md` §7.
 
 ### 1.7a Auto-generated LaTeX tables
 
-`THESIS/pipeline/tables.py` renders six thesis tables as
+`THESIS/pipeline/tables.py` renders five thesis tables as
 `\begin{tabular}` snippets under `THESIS/output/tables/`:
 
 | Table | Status | Source |
 | --- | --- | --- |
 | `tab:ul_ppa_summary` | data-driven (all from thesis_dse since 2026-11-16) | `DesignPoint` list × `tile_sweep.load()` (static thesis MemTile): std-cell area, tile area and power relative to the baseline (SRAM_NDA), clock, synth slack |
 | `tab:ul_perf` | data-driven (final app power since 2026-11-16) | static app results (`THESIS/data/apps`), one row per app |
-| `tab:ul_design_points` | data-driven | `THESIS/apps/design_points.DESIGNS_SINGLE_LEVEL` |
 | `tab:exploration_applications` | data-driven | `THESIS/apps/registry.APPS` |
 | `tab:lake_interfaces` | skeleton (prose TODO) | `lake/spec/*.py` `__init__` signatures |
 | `tab:compiler_info` | skeleton (prose TODO) | Component list + `% TODO` per column |
 
-Each `\input{}`-able from `main_thesis.tex`. Skeletons include a
+Each `\input{}`-able from `main_thesis.tex`. `tab:ul_design_points` (the
+design-point list) was dropped 2026-12-15 (user: the Pareto figure shows the points); the
+thesis now names the label format (fw, dw, capacity, SP/DP, Ports) in the text. Skeletons include a
 `% skeleton — …` comment header so it's obvious in-file that prose
 still needs authoring.
 

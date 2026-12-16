@@ -363,11 +363,6 @@ def ul_ppa_summary(ctx: GenContext, outpath: Path) -> None:
     tables.emit_ul_ppa_summary(ctx.df, outpath, memtile)
 
 
-def ul_design_points(ctx: GenContext, outpath: Path) -> None:
-    """DesignPoint axis enumeration with round-trip validation flag."""
-    tables.emit_ul_design_points(ctx.df, outpath)
-
-
 def exploration_applications(ctx: GenContext, outpath: Path) -> None:
     """The app registry (what each app computes, its memory classes) with the Memory
     Tiles each app places on the static and ready/valid app results, every app of the

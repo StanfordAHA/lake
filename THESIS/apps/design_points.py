@@ -1,6 +1,6 @@
 """Single-level and (eventually) two-level memory design points.
 
-Each ``DesignPoint`` maps to one row in ``tab:ul_design_points`` and to
+Each ``DesignPoint`` maps to one row in ``tab:ul_ppa_summary`` and to
 one ``THESIS_BUILDS/*/thesis_sweep_700/<config>`` directory that the
 extractor already reads. The harness cross-iterates
 ``DESIGNS_SINGLE_LEVEL × APPS`` and drops one ``results.json`` per cell

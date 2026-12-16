@@ -7,7 +7,6 @@ path. Anything undetermined at generation time is left as a
 
 The "populate now from existing data" tables are here:
   - emit_ul_ppa_summary  — per-DesignPoint PPA rollup
-  - emit_ul_design_points — DesignPoint axis enumeration
   - emit_exploration_applications — AppSpec list + Memory Tiles per app (app results)
   - emit_ul_perf — per-app memories, output rate and runtime (app results)
 
@@ -170,49 +169,6 @@ def emit_ul_ppa_summary(df: pd.DataFrame, outpath: Path, memtile: pd.DataFrame |
                 "(python3 -m THESIS.pipeline.tile_sweep <thesis_dse zip>)\n" + body)
     outpath.parent.mkdir(parents=True, exist_ok=True)
     outpath.write_text(body)
-
-
-# ---- tab:ul_design_points --------------------------------------------------
-
-
-def emit_ul_design_points(df: pd.DataFrame, outpath: Path) -> None:
-    """One row per tile of the single-level design points (config identity + roundtrip
-    status), grouped by data width (``_by_width``). A tile in two experiments (the
-    baseline) lists both."""
-    from ..apps.design_points import DESIGNS_SINGLE_LEVEL
-
-    if not DESIGNS_SINGLE_LEVEL:
-        raise MissingDataError("DESIGNS_SINGLE_LEVEL is empty — populate it first")
-
-    header = [
-        "ID", "Experiment", "fw", "cap (B)", "dw",
-        "in-p", "out-p", "DP", "roundtrip",
-    ]
-    lines = [
-        r"\begin{tabular}{lllrrrrcc}",
-        r"\toprule",
-        " & ".join(header) + r" \\",
-        r"\midrule",
-    ]
-
-    def render(dp, same) -> str:
-        return " & ".join([
-            _fmt(dp.id),
-            _fmt(", ".join(dict.fromkeys(d.experiment for d in same))),
-            _fmt(dp.fetch_width),
-            _fmt(dp.storage_cap_bytes),
-            _fmt(dp.data_width),
-            _fmt(dp.in_ports),
-            _fmt(dp.out_ports),
-            _fmt(dp.dual_port) if dp.dual_port is not None else "--",
-            _fmt(all(d.roundtrip_validated for d in same)),
-        ]) + r" \\"
-
-    lines += _grouped(_by_width(DESIGNS_SINGLE_LEVEL), render)
-    lines.extend([r"\bottomrule", r"\end{tabular}"])
-
-    outpath.parent.mkdir(parents=True, exist_ok=True)
-    outpath.write_text("\n".join(lines) + "\n")
 
 
 # ---- tab:ul_perf ------------------------------------------------------------
