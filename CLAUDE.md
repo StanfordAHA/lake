@@ -207,7 +207,8 @@ same comparison at 16 bits with one Pareto front per SRAM capacity instead of pe
 vc2 6-dim tiles, 1-32 KB, 14 of them design points), (b) the 16-bit design points labeled by
 fetch width and Ports. Both figures are in main.tex with a `\todo` to keep one (the user
 picks later). Panel (a) of both gives peak bandwidth in elements per cycle, not GB/s (user
-2026-12-14: bytes per second mix the data width and clock into the bandwidth).
+2026-12-14: bytes per second mix the data width and clock into the bandwidth), on a linear
+axis in both (user 2026-12-15: the capacity figure's log axis spaced 1, 2, 4, 8 evenly).
 Apps (`registry.APPS`, user 2026-10-25): the 4 image apps, matmul single level
 (`matmul_agg`, blocked: the no-pond `matmul_rvtry3 sched=1` does not map on 16x16) and
 two level (`matmul_pond_agg`, pond accumulation; `level="two"`, not in `single_level_*`),

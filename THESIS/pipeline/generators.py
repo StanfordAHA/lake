@@ -857,8 +857,8 @@ def single_level_pareto_capacity(ctx: GenContext, outpath: Path, mode: str = "st
     axis shows; kept beside single_level_pareto until the user picks one). Color =
     capacity, marker = single- or dual-port. (a) Every comparable 16-bit tile of the
     sweep (``_capacity_tiles``): the design points large with a dark edge, the tiles
-    with synthesis results only small; bandwidth on a log axis, so its four levels are
-    evenly spaced. (b) The 16-bit design points' apps (``_design_ppa``, as
+    with synthesis results only small; bandwidth on a linear axis, as in
+    single_level_pareto (user 2026-12-15: not log, which spaced 1, 2, 4 and 8 evenly). (b) The 16-bit design points' apps (``_design_ppa``, as
     single_level_pareto's (b)), each labeled with its fetch width and Ports."""
     from matplotlib.lines import Line2D
     from matplotlib.ticker import FixedLocator, NullLocator
@@ -906,12 +906,12 @@ def single_level_pareto_capacity(ctx: GenContext, outpath: Path, mode: str = "st
         ax.set_ylabel(ylabel)
         _ax_style(ax, xgrid=True)
     ax = axes[0]
-    ax.set_yscale("log", base=2)
     levels = sorted(set(tiles["y"].round(1)))
     ax.yaxis.set_major_locator(FixedLocator(levels))
     ax.yaxis.set_minor_locator(NullLocator())
     ax.set_yticklabels([f"{v:g}" for v in levels])
-    ax.set_ylim(levels[0] / 1.35, levels[-1] * 1.35)
+    pad = 0.06 * (levels[-1] - levels[0])
+    ax.set_ylim(levels[0] - pad, levels[-1] + pad)
     hs = [Line2D([], [], ls="", marker="o", markersize=7, color=color[c],
                  label=f"{c // 1024} KB") for c in caps]
     hs += [Line2D([], [], ls="", marker="o", markersize=7, color=MUTED, label="single-port"),
