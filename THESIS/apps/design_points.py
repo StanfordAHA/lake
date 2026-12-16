@@ -16,6 +16,7 @@ required to match a specific dir string.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Optional
 
@@ -39,6 +40,13 @@ class DesignPoint:
     # roundtrip notes; None means "not verified from artifact."
     dual_port: Optional[bool] = None
     roundtrip_validated: bool = False
+
+    @property
+    def label(self) -> str:
+        """The name the thesis prints (figure legends, tables): ``display`` without its
+        experiment prefix and parenthetical, "PORT fw4 dw16 8KB SP 2x2 (baseline)" ->
+        "fw4 dw16 8KB SP 2x2"."""
+        return re.sub(r"^\S+ | \(.*\)$", "", self.display)
 
 
 # 8 configs already round-trip-validated on conv_3_3 (see

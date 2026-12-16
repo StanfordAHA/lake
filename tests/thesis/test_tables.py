@@ -101,7 +101,8 @@ def _fake_memtile(skip=()):
 
 
 def _ppa_row(out, dp):
-    return next(ln for ln in out.read_text().splitlines() if ln.startswith(tables._fmt(dp.display) + " &"))
+    return next(ln for ln in out.read_text().splitlines()
+                if ln.split(" (baseline)")[0].split(" &")[0] == tables._fmt(dp.label))
 
 
 def test_ul_ppa_summary_writes_valid_tabular(tmp_path):
@@ -167,7 +168,11 @@ def test_ul_ppa_summary_one_row_per_tile_grouped_by_width(tmp_path):
     data_lines = [ln for ln in lines if ln.endswith(r" \\") and not ln.strip().startswith("%")]
     # 1 header row + one row per tile (the baseline's repeat dropped)
     assert len(data_lines) == 1 + len(DESIGNS_SINGLE_LEVEL) - 1
-    assert "MEM fw4 dw16 8KB SP 2x2 &" not in out.read_text()
+    body = out.read_text()
+    # the figures' labels, the baseline marked as in their legends; its repeat has no row
+    assert body.count("fw4 dw16 8KB SP 2x2") == 1
+    assert "fw4 dw16 8KB SP 2x2 (baseline) &" in body
+    assert "PORT " not in body and "MEM " not in body
     # a rule under the header and between the three widths
     assert lines.count(r"\midrule") == 3
 
@@ -345,5 +350,4 @@ def test_ul_ppa_summary_power_from_a_loaded_thesis_sweep(tmp_path):
     ]).to_csv(csv, index=False)
     out = tmp_path / "ppa.tex"
     tables.emit_ul_ppa_summary(_fake_extractor_df(), out, tile_sweep.load(csv))
-    row = next(ln for ln in out.read_text().splitlines() if ln.startswith(tables._fmt(dp.display) + " &"))
-    assert row.endswith(r" & 1.00 & 1.00 & 1.00 & 600 & -- \\")
+    assert _ppa_row(out, dp).endswith(r" & 1.00 & 1.00 & 1.00 & 600 & -- \\")

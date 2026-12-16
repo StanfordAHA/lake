@@ -440,7 +440,7 @@ def _app_designs(ids) -> list[tuple[str, str]]:
     from ..apps.design_points import DESIGNS_ALL
     out, labels = [], set()
     for d in DESIGNS_ALL:
-        label = re.sub(r"^\S+ | \(.*\)$", "", d.display)
+        label = d.label
         if d.id in ids and label not in labels:
             out.append((d.id, label))
             labels.add(label)

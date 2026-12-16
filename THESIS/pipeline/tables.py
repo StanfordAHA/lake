@@ -141,11 +141,15 @@ def emit_ul_ppa_summary(df: pd.DataFrame, outpath: Path, memtile: pd.DataFrame |
     lines = [r"\begin{tabular}{lrrrrr}", r"\toprule", " & ".join(header) + r" \\", r"\midrule"]
     missing = []
 
+    def name(dp) -> str:
+        # the figures' label; the baseline is marked as in their legends
+        return _fmt(dp.label + (" (baseline)" if dp is DESIGNS_SINGLE_LEVEL[0] else ""))
+
     def render(dp, _same) -> str:
         t = _memtile_power_row(memtile, dp)
         if t is None:
             missing.append(dp.id)
-            return " & ".join([_fmt(dp.display)] + ["--"] * 5) + r" \\"
+            return " & ".join([name(dp)] + ["--"] * 5) + r" \\"
         area = t.get("syn_std", float("nan")) + t.get("syn_sram", float("nan"))
         power = float(t["synth_active_total_power"])
         mhz = t.get("clock_mhz")
@@ -153,7 +157,7 @@ def emit_ul_ppa_summary(df: pd.DataFrame, outpath: Path, memtile: pd.DataFrame |
             mhz = 1e6 / float(t["clock_period_ps"])
         b_area = base.get("syn_std", float("nan")) + base.get("syn_sram", float("nan")) if rel else 1
         return " & ".join([
-            _fmt(dp.display),
+            name(dp),
             cell(t.get("syn_std"), lambda v: f"{v / 1000:.2f}"),
             cell(area, (lambda v: f"{v / b_area:.2f}") if rel else (lambda v: f"{v / 1000:.2f}")),
             f"{power / float(base['synth_active_total_power']):.2f}" if rel else f"{power * 1000:.3g}",
